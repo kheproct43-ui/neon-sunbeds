@@ -1,30 +1,46 @@
-// Botanical crop catalog, growth schedules, seasonal weather calendar, and palette.
+// Botanical crop catalog, growth schedules, seasonal weather calendar, tiers, and Mediterranean palette.
 
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const SEASON_DAYS = 12;
 
 export const GARDEN_PALETTE = {
-  patioLight: '#ebe0cc',
-  patioTile: '#dfd1b8',
-  patioGrout: '#cbb99b',
-  cedarOuter: '#5b3922',
-  cedarRim: '#7c5032',
-  cedarHighlight: '#9a6843',
-  soilDry: '#916e4b',
-  soilMoist: '#5a3d27',
-  soilRich: '#3f2818',
-  creamCard: '#faf4e6',
+  patioLight: '#efe4cf',
+  patioTile: '#e3d5bc',
+  patioWarm: '#eadbc2',
+  patioGrout: '#cbb899',
+  cedarOuter: '#53331d',
+  cedarMid: '#704628',
+  cedarRim: '#845534',
+  cedarHighlight: '#a57149',
+  brass: '#d49a38',
+  brassLight: '#f6d482',
+  brassDark: '#7a5216',
+  soilDry: '#98744f',
+  soilMoist: '#5c3e26',
+  soilRich: '#3c2515',
+  creamCard: '#fbf5e8',
+  creamSubtle: '#f3ead6',
   creamBorder: '#c5b08d',
   inkDark: '#2b2016',
-  inkMuted: '#6d5843',
-  sage: '#4f7a52',
-  sageLight: '#7cb06f',
+  inkMuted: '#6a5642',
+  sage: '#4b784e',
+  sageDark: '#2f5233',
+  sageLight: '#7ab36e',
   terracotta: '#c85a32',
+  terracottaDark: '#963e1f',
   gold: '#d99626',
-  water: '#3c9dd9',
-  waterGlow: '#9ee0ff',
+  water: '#3798d4',
+  waterGlow: '#9ee2ff',
+  lavenderGlow: '#b89aff',
 };
+
+export const SEASON_TIERS = [
+  { name: 'Bronze', target: 500, color: '#b87333' },
+  { name: 'Silver', target: 900, color: '#8c969e' },
+  { name: 'Gold', target: 1400, color: '#d49a28' },
+  { name: 'Master', target: 2000, color: '#7a4ec7' },
+];
 
 export const CROPS = {
   radish: {
@@ -36,7 +52,7 @@ export const CROPS = {
     daysToGrow: 2,
     regrowDays: 0,
     color: '#d93852',
-    accent: '#ff8da1',
+    accent: '#ff8fa3',
     note: 'Fast 2-day cash crop',
     key: '4',
   },
@@ -99,7 +115,7 @@ export const CROP_ORDER = ['radish', 'saffron', 'sunberry', 'lavender', 'pumpkin
 export const SPRING_CALENDAR = [
   { day: 1, weather: 'sun', event: 'Spring Planting' },
   { day: 2, weather: 'sun', event: null },
-  { day: 3, weather: 'rain', event: 'Soft Rain' },
+  { day: 3, weather: 'rain', event: 'Soft Rain (Auto-Soak)' },
   { day: 4, weather: 'sun', event: null },
   { day: 5, weather: 'sun', event: null },
   { day: 6, weather: 'rain', event: 'Morning Showers' },

@@ -1,12 +1,12 @@
-// Garden simulation: 4 cedar raised beds (24 plots), persistent moisture/fertility, and day transitions.
+// Garden simulation: 4 cedar raised beds (24 plots), persistent moisture/fertility, companion synergies, and day transitions.
 
-import { CROP_ORDER, CROPS, SEASON_DAYS, SPRING_CALENDAR } from './crops.js';
+import { CROP_ORDER, CROPS, SEASON_DAYS, SEASON_TIERS, SPRING_CALENDAR } from './crops.js';
 
 export const BEDS_LAYOUT = [
-  { id: 0, x: 108, y: 122, cols: 3, rows: 2, tile: 108 },
-  { id: 1, x: 478, y: 122, cols: 3, rows: 2, tile: 108 },
-  { id: 2, x: 108, y: 368, cols: 3, rows: 2, tile: 108 },
-  { id: 3, x: 478, y: 368, cols: 3, rows: 2, tile: 108 },
+  { id: 0, name: 'BED I · HERB', x: 108, y: 120, cols: 3, rows: 2, tile: 108 },
+  { id: 1, name: 'BED II · TERRACE', x: 478, y: 120, cols: 3, rows: 2, tile: 108 },
+  { id: 2, name: 'BED III · HEIRLOOM', x: 108, y: 368, cols: 3, rows: 2, tile: 108 },
+  { id: 3, name: 'BED IV · KITCHEN', x: 478, y: 368, cols: 3, rows: 2, tile: 108 },
 ];
 
 export function createGardenState() {
@@ -36,6 +36,7 @@ export function createGardenState() {
     day: 1,
     gold: 110,
     totalEarned: 0,
+    harvestedCount: 0,
     waterLevel: 12,
     waterMax: 12,
     compostCharges: 4,
@@ -78,6 +79,31 @@ export function getCropStage(plot) {
   return 1; // planted seed
 }
 
+export function getStageLabel(plot) {
+  const stage = getCropStage(plot);
+  if (stage === 0) return 'Empty Soil';
+  if (stage === 1) return 'Sown Seed';
+  if (stage === 2) return 'Tender Sprout';
+  if (stage === 3) return 'Budding';
+  return 'Ripe & Ready';
+}
+
+export function getLavenderSynergyLinks(state) {
+  const links = [];
+  for (const p of state.plots) {
+    if (p.cropId === 'lavender' && p.growth >= 2) {
+      for (const other of state.plots) {
+        if (other.bedId === p.bedId && Math.abs(other.row - p.row) + Math.abs(other.col - p.col) === 1) {
+          if (other.cropId && other.cropId !== 'lavender') {
+            links.push({ from: p, to: other });
+          }
+        }
+      }
+    }
+  }
+  return links;
+}
+
 export function getSellPrice(cropId, day) {
   const base = CROPS[cropId].sellPrice;
   const cal = SPRING_CALENDAR[Math.min(SEASON_DAYS - 1, day - 1)];
@@ -87,16 +113,65 @@ export function getSellPrice(cropId, day) {
   return base;
 }
 
+export function getCrateValue(state) {
+  let total = 0;
+  for (const id of CROP_ORDER) {
+    total += state.harvest[id] * getSellPrice(id, state.day);
+  }
+  return total;
+}
+
+export function getSeasonProgress(state) {
+  const wealth = state.gold + getCrateValue(state);
+  let current = null;
+  let next = SEASON_TIERS[0];
+  for (const t of SEASON_TIERS) {
+    if (wealth >= t.target) {
+      current = t;
+    } else {
+      next = t;
+      break;
+    }
+  }
+  if (current === SEASON_TIERS[SEASON_TIERS.length - 1]) {
+    next = current;
+  }
+  return { wealth, current, next };
+}
+
+export function describePlot(plot, day) {
+  if (!plot) return null;
+  const moistText = plot.moisture >= 2 ? 'Soaked (2d)' : plot.moisture === 1 ? 'Damp (1d)' : 'Dry';
+  const fertText = plot.fertility >= 2 ? 'Rich x2 Yield' : 'Base Soil';
+  if (!plot.cropId) {
+    return {
+      title: 'Tilled Cedar Plot',
+      detail: `${moistText} · ${fertText} · Select a seed [4–8] to plant`,
+      accent: '#7c5032',
+    };
+  }
+  const crop = CROPS[plot.cropId];
+  const left = Math.max(0, crop.daysToGrow - plot.growth);
+  const price = getSellPrice(plot.cropId, day);
+  const status = left === 0 ? `RIPE (+${plot.fertility >= 2 ? 2 : 1} @ ${price}g)` : `${getStageLabel(plot)} (${left}d left)`;
+  return {
+    title: crop.name,
+    detail: `${status} · ${moistText} · ${fertText}`,
+    accent: crop.color,
+  };
+}
+
 export function interactWithPlot(state, plot, audio) {
   if (!plot) return false;
   const cx = plot.x + plot.size * 0.5;
   const cy = plot.y + plot.size * 0.5;
 
-  // Quick harvest if ripe and using harvest tool or clicking ripe plot with empty tool
+  // Quick harvest if ripe and using harvest tool or clicking ripe plot with water tool
   if (isCropRipe(plot) && (state.activeTool === 'harvest' || state.activeTool === 'water')) {
     const crop = CROPS[plot.cropId];
     const yieldCount = plot.fertility >= 2 ? 2 : 1;
     state.harvest[crop.id] += yieldCount;
+    state.harvestedCount += yieldCount;
     if (crop.regrowDays > 0) {
       plot.growth = Math.max(1, crop.daysToGrow - crop.regrowDays);
     } else {
@@ -104,15 +179,15 @@ export function interactWithPlot(state, plot, audio) {
       plot.growth = 0;
       plot.fertility = Math.max(1, plot.fertility - 1);
     }
-    spawnNote(state, cx, cy - 10, `+${yieldCount} ${crop.short}`, '#2e6f40');
-    spawnSplash(state, cx, cy, crop.color, 10);
+    spawnNote(state, cx, cy - 16, `+${yieldCount} ${crop.short.toUpperCase()}`, '#2f6a3b');
+    spawnSplash(state, cx, cy, crop.color, 12);
     if (audio) audio.playHarvest();
     return true;
   }
 
   if (state.activeTool === 'water') {
     if (state.waterLevel <= 0) {
-      spawnNote(state, cx, cy - 10, 'REFILL CAN [F]', '#c85a32');
+      spawnNote(state, cx, cy - 16, 'REFILL CAN [F]', '#c85a32');
       return false;
     }
     state.waterLevel -= 1;
@@ -120,21 +195,21 @@ export function interactWithPlot(state, plot, audio) {
     plot.wateredToday = true;
     state.pouringTimer = 0.35;
     spawnSplash(state, cx, cy, '#4eb4f0', 12);
-    spawnNote(state, cx, cy - 10, plot.moisture >= 2 ? 'SOAKED' : 'WATERED', '#2b7db8');
+    spawnNote(state, cx, cy - 16, plot.moisture >= 2 ? 'SOAKED' : 'WATERED', '#2475b0');
     if (audio) audio.playWater();
     return true;
   }
 
   if (state.activeTool === 'compost') {
     if (state.compostCharges <= 0) {
-      spawnNote(state, cx, cy - 10, 'NO COMPOST', '#c85a32');
+      spawnNote(state, cx, cy - 16, 'NO COMPOST', '#c85a32');
       return false;
     }
     if (plot.fertility < 2) {
       state.compostCharges -= 1;
       plot.fertility = 2;
-      spawnSplash(state, cx, cy, '#6e4a2b', 10);
-      spawnNote(state, cx, cy - 10, 'RICH SOIL (x2 YIELD)', '#7c5032');
+      spawnSplash(state, cx, cy, '#8c5a2b', 10);
+      spawnNote(state, cx, cy - 16, 'RICH SOIL (x2)', '#7c5032');
       if (audio) audio.playPlant();
       return true;
     }
@@ -144,7 +219,7 @@ export function interactWithPlot(state, plot, audio) {
   if (state.activeTool.startsWith('seed:')) {
     const cropId = state.activeTool.slice(5);
     if (plot.cropId) {
-      spawnNote(state, cx, cy - 10, 'PLOT OCCUPIED', '#c85a32');
+      spawnNote(state, cx, cy - 16, 'PLOT OCCUPIED', '#c85a32');
       return false;
     }
     const crop = CROPS[cropId];
@@ -153,7 +228,7 @@ export function interactWithPlot(state, plot, audio) {
         state.gold -= crop.seedCost;
         state.seeds[cropId] += 1;
       } else {
-        spawnNote(state, cx, cy - 10, `NEED ${crop.seedCost}g`, '#c85a32');
+        spawnNote(state, cx, cy - 16, `NEED ${crop.seedCost}g`, '#c85a32');
         return false;
       }
     }
@@ -161,7 +236,7 @@ export function interactWithPlot(state, plot, audio) {
     plot.cropId = cropId;
     plot.growth = 0;
     spawnSplash(state, cx, cy, '#8c6239', 8);
-    spawnNote(state, cx, cy - 10, `PLANTED ${crop.short.toUpperCase()}`, '#4f7a52');
+    spawnNote(state, cx, cy - 16, `PLANTED ${crop.short.toUpperCase()}`, '#4b784e');
     if (audio) audio.playPlant();
     return true;
   }
@@ -202,12 +277,14 @@ export function endCurrentDay(state, audio) {
   let ripeCount = 0;
   let moistCarried = 0;
   let richSoilPlots = 0;
+  let lavenderBoosted = 0;
 
   // Lavender enriches adjacent plots in same bed
   for (const p of state.plots) {
     if (p.cropId === 'lavender' && p.growth >= 2) {
       for (const other of state.plots) {
         if (other.bedId === p.bedId && Math.abs(other.row - p.row) + Math.abs(other.col - p.col) === 1) {
+          if (other.fertility < 2) lavenderBoosted += 1;
           other.fertility = Math.max(other.fertility, 2);
         }
       }
@@ -240,6 +317,7 @@ export function endCurrentDay(state, audio) {
     ripeCount,
     moistCarried,
     richSoilPlots,
+    lavenderBoosted,
     nextWeather,
     nextEvent: SPRING_CALENDAR[Math.min(SEASON_DAYS - 1, nextDay - 1)]?.event || 'Clear Spring Sun',
   };

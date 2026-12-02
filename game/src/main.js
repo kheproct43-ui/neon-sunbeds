@@ -62,7 +62,7 @@ function handleAction(id) {
   }
   if (id === 'refill_well') {
     state.waterLevel = state.waterMax;
-    spawnNote(state, 442, 620, 'WATERING CAN FULL', '#2b7db8');
+    spawnNote(state, 720, 616, 'WATERING CAN FULL', '#2475b0');
     audio.playWater();
     return;
   }
