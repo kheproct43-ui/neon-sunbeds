@@ -1,0 +1,112 @@
+// Botanical crop catalog, growth schedules, seasonal weather calendar, and palette.
+
+export const WIDTH = 1280;
+export const HEIGHT = 720;
+export const SEASON_DAYS = 12;
+
+export const GARDEN_PALETTE = {
+  patioLight: '#ebe0cc',
+  patioTile: '#dfd1b8',
+  patioGrout: '#cbb99b',
+  cedarOuter: '#5b3922',
+  cedarRim: '#7c5032',
+  cedarHighlight: '#9a6843',
+  soilDry: '#916e4b',
+  soilMoist: '#5a3d27',
+  soilRich: '#3f2818',
+  creamCard: '#faf4e6',
+  creamBorder: '#c5b08d',
+  inkDark: '#2b2016',
+  inkMuted: '#6d5843',
+  sage: '#4f7a52',
+  sageLight: '#7cb06f',
+  terracotta: '#c85a32',
+  gold: '#d99626',
+  water: '#3c9dd9',
+  waterGlow: '#9ee0ff',
+};
+
+export const CROPS = {
+  radish: {
+    id: 'radish',
+    name: 'Ruby Radish',
+    short: 'Radish',
+    seedCost: 12,
+    sellPrice: 28,
+    daysToGrow: 2,
+    regrowDays: 0,
+    color: '#d93852',
+    accent: '#ff8da1',
+    note: 'Fast 2-day cash crop',
+    key: '4',
+  },
+  saffron: {
+    id: 'saffron',
+    name: 'Saffron Crocus',
+    short: 'Saffron',
+    seedCost: 30,
+    sellPrice: 76,
+    daysToGrow: 3,
+    regrowDays: 0,
+    color: '#8b4bc9',
+    accent: '#f5a623',
+    note: '+50% on Day 8 Market',
+    key: '5',
+  },
+  sunberry: {
+    id: 'sunberry',
+    name: 'Sunberry Bush',
+    short: 'Sunberry',
+    seedCost: 24,
+    sellPrice: 36,
+    daysToGrow: 4,
+    regrowDays: 2,
+    color: '#e87a24',
+    accent: '#ffd166',
+    note: 'Regrows every 2 days',
+    key: '6',
+  },
+  lavender: {
+    id: 'lavender',
+    name: 'Moon Lavender',
+    short: 'Lavender',
+    seedCost: 20,
+    sellPrice: 48,
+    daysToGrow: 3,
+    regrowDays: 0,
+    color: '#7a5cc7',
+    accent: '#cbb6ff',
+    note: 'Enriches adjacent soil',
+    key: '7',
+  },
+  pumpkin: {
+    id: 'pumpkin',
+    name: 'Heirloom Pumpkin',
+    short: 'Pumpkin',
+    seedCost: 45,
+    sellPrice: 168,
+    daysToGrow: 6,
+    regrowDays: 0,
+    color: '#de6b1f',
+    accent: '#ffb549',
+    note: '+40% at Day 12 Fair',
+    key: '8',
+  },
+};
+
+export const CROP_ORDER = ['radish', 'saffron', 'sunberry', 'lavender', 'pumpkin'];
+
+export const SPRING_CALENDAR = [
+  { day: 1, weather: 'sun', event: 'Spring Planting' },
+  { day: 2, weather: 'sun', event: null },
+  { day: 3, weather: 'rain', event: 'Soft Rain' },
+  { day: 4, weather: 'sun', event: null },
+  { day: 5, weather: 'sun', event: null },
+  { day: 6, weather: 'rain', event: 'Morning Showers' },
+  { day: 7, weather: 'sun', event: 'Market Eve' },
+  { day: 8, weather: 'festival', event: 'Saffron Market (+50%)' },
+  { day: 9, weather: 'sun', event: null },
+  { day: 10, weather: 'rain', event: 'Spring Rain' },
+  { day: 11, weather: 'sun', event: null },
+  { day: 12, weather: 'fair', event: 'Harvest Fair (+40%)' },
+];
